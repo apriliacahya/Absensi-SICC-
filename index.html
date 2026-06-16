@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Paduan Suara v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen pb-12">
+
+    <nav class="bg-blue-700 text-white shadow-md p-4 mb-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">🎶 PSM AbsenOrg</h1>
+            <div class="space-x-2">
+                <button onclick="pindahHalaman('penyanyi')" id="btn-nav-penyanyi" class="bg-blue-900 px-3 py-1 rounded text-xs font-semibold">Menu Penyanyi</button>
+                <button onclick="aksesAdmin()" id="btn-nav-admin" class="bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600">Menu Admin</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 max-w-2xl">
+        
+        <div id="hal-penyanyi" class="space-y-6">
+            <div class="bg-gradient-to-br from-blue-700 to-indigo-800 text-white p-6 rounded-xl shadow-md text-center">
+                <p class="text-xs uppercase tracking-wider opacity-80">Waktu Sekarang</p>
+                <p id="jam-digital" class="text-4xl font-mono font-bold my-1">00:00:00</p>
+                <p id="info-gps-live" class="text-[11px] text-yellow-300 font-mono mt-1">Mengambil koordinat GPS Anda...</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3">📅 Jadwal Kegiatan Terdekat</h2>
+                <div id="box-jadwal-kosong" class="text-center py-4 text-gray-400 text-sm hidden">Belum ada jadwal kegiatan aktif dari admin.</div>
+                <div id="box-jadwal-aktif" class="bg-blue-50 border border-blue-200 p-4 rounded-lg space-y-2">
+                    <p class="text-lg font-bold text-blue-900" id="v-nama-kegiatan">-</p>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-600">
+                        <p>🕒 Jam Mulai: <span class="font-semibold text-gray-800" id="v-jam-mulai">-</span></p>
+                        <p>⏳ Grace Period: <span class="font-semibold text-gray-800" id="v-grace">-</span> menit sebelum</p>
+                        <p class="col-span-2">📍 Lokasi: <span class="font-semibold text-gray-800" id="v-nama-lokasi">-</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                <h3 class="font-bold text-gray-800 text-base border-b pb-2">⏱️ Form Presensi</h3>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">Nama Lengkap Penyanyi</label>
+                    <input type="text" id="p-nama" placeholder="Masukkan nama sesuai kartu anggota" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">Divisi / Suara</label>
+                    <select id="p-divisi" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none">
+                        <option value="Sopran">Sopran</option>
+                        <option value="Alto">Alto</option>
+                        <option value="Tenor">Tenor</option>
+                        <option value="Bass">Bass</option>
+                        <option value="BPH / Inti">BPH / Inti</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-4 pt-2">
+                    <button onclick="prosesAbsen('Masuk')" id="btn-masuk" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow transition">Absen Masuk</button>
+                    <button onclick="prosesAbsen('Pulang')" id="btn-pulang" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl shadow transition">Absen Pulang</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-3">
+                <h3 class="font-bold text-gray-700 text-sm">📑 Pengajuan Tidak Hadir (Izin / Sakit)</h3>
+                <input type="text" id="p-izin-alasan" placeholder="Alasan ketidakhadiran..." class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none">
+                <div>
+                    <label class="block text-[11px] text-gray-500 mb-1">📸 Lampirkan Bukti (Kamera / Galeri HP):</label>
+                    <input type="file" id="p-izin-file" accept="image/*" capture="environment" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                </div>
+                <button onclick="prosesIzin()" id="btn-izin" class="w-full bg-gray-700 hover:bg-gray-800 text-white py-2 rounded-lg text-xs font-semibold transition">Kirim Surat Izin</button>
+            </div>
+        </div>
+
+        <div id="hal-admin" class="space-y-6 hidden">
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                <h2 class="text-base font-bold text-gray-800 border-b pb-2">⚙️ Panel Set Jadwal & Lokasi Kumpul</h2>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs text-gray-600 mb-1">Nama Kegiatan / Agenda</label>
+                        <input type="text" id="adm-kegiatan" value="Latihan Rutin Recital Concert" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Jam Mulai Kegiatan (HH:MM)</label>
+                        <input type="time" id="adm-jam" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Grace Period (Menit Toleransi)</label>
+                        <input type="number" id="adm-grace" value="15" placeholder="Contoh: 15" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs text-gray-600 mb-1">Nama Lokasi Tempat Kumpul</label>
+                        <input type="text" id="adm-nama-lokasi" value="Ruang Aula Kampus UPN" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+                    <p class="text-xs font-bold text-gray-700">📍 Kunci Koordinat Lokasi Absen Sekarang:</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="adm-lat" placeholder="Latitude" class="w-1/2 border p-2 rounded-lg text-xs bg-gray-100" readonly>
+                        <input type="text" id="adm-lng" placeholder="Longitude" class="w-1/2 border p-2 rounded-lg text-xs bg-gray-100" readonly>
+                    </div>
+                    <button onclick="dapatkanLokasiAdmin()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded transition">
+                        🎯 Ambil Titik Koordinat Saya Saat Ini
+                    </button>
+                    <p class="text-[10px] text-gray-500">Anggota wajib berada dalam radius maksimal 50 meter dari titik koordinat di atas.</p>
+                </div>
+
+                <button onclick="simpanJadwalOlehAdmin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+                    📢 Update Jadwal & Lokasi ke Semua Penyanyi
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800 text-sm">📊 Rekap Presensi Lokal Hari Ini</h3>
+                    <button onclick="hapusSemuaDataLokal()" class="text-red-600 hover:text-red-800 font-semibold text-xs">Clear Data</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 border-b font-bold text-gray-600">
+                                <th class="p-3">Nama</th>
+                                <th class="p-3">Suara</th>
+                                <th class="p-3">Jam Absen</th>
+                                <th class="p-3">Tipe</th>
+                                <th class="p-3">Status / Keterlambatan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-admin-body" class="divide-y text-gray-700">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Masukkan URL Google Apps Script kamu di bawah ini
+        const SPREADSHEET_URL = "https://script.google.com/macros/s/AKfycbyEIoIS8gQns4iIae9PskWta4mChK72_msLeSl97q-Yyfwo4yHcKgorfmOYjqvHezl7/exec";
+
+        // Variabel Penyimpan Koordinat GPS User
+        let userLatitude = null;
+        let userLongitude = null;
+
+        // Inisialisasi Data dari LocalStorage saat load pertama kali
+        let CONFIG = JSON.parse(localStorage.getItem('abs_config')) || {
+            namaKegiatan: "Latihan Rutin",
+            jamMulai: "15:00",
+            gracePeriod: 15,
+            namaLokasi: "Ruang Aula Kampus",
+            latTarget: -7.3323, // Default koordinat simulasi jika GPS mati
+            lngTarget: 112.7892
+        };
+
+        // Menyalakan Jam Digital & Pelacakan GPS Penyanyi Otomatis
+        function startLiveSystem() {
+            // Jam Digital Perangkat
+            setInterval(() => {
+                const sekarang = new Date();
+                document.getElementById('jam-digital').innerText = sekarang.toLocaleTimeString('id-ID');
+            }, 1000);
+
+            // Trigger Real GPS Sensor bawaan Browser smartphone/laptop
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(
+                    (position) => {
+                        userLatitude = position.coords.latitude;
+                        userLongitude = position.coords.longitude;
+                        document.getElementById('info-gps-live').innerText = `📍 GPS Aktif: ${userLatitude.toFixed(5)}, ${userLongitude.toFixed(5)}`;
+                        document.getElementById('info-gps-live').className = "text-[11px] text-green-400 font-mono mt-1";
+                    },
+                    (error) => {
+                        document.getElementById('info-gps-live').innerText = "⚠️ Izinkan lokasi/GPS di browser kamu agar bisa absen!";
+                        document.getElementById('info-gps-live').className = "text-[11px] text-red-400 font-mono mt-1";
+                    },
+                    { enableHighAccuracy: true }
+                );
+            } else {
+                document.getElementById('info-gps-live').innerText = "⚠️ Browser tidak mendukung GPS.";
+            }
+
+            renderJadwalPenyanyi();
+            renderTabelAdmin();
+        }
+
+        // Tampilkan data jadwal di dashboard penyanyi
+        function renderJadwalPenyanyi() {
+            document.getElementById('v-nama-kegiatan').innerText = CONFIG.namaKegiatan;
+            document.getElementById('v-jam-mulai').innerText = CONFIG.jamMulai + " WIB";
+            document.getElementById('v-grace').innerText = CONFIG.gracePeriod;
+            document.getElementById('v-nama-lokasi').innerText = CONFIG.namaLokasi;
+        }
+
+        // Pindah Halaman Menu Utama
+        function pindahHalaman(target) {
+            if (target === 'penyanyi') {
+                document.getElementById('hal-penyanyi').classList.remove('hidden');
+                document.getElementById('hal-admin').classList.add('hidden');
+                document.getElementById('btn-nav-penyanyi').className = "bg-blue-900 px-3 py-1 rounded text-xs font-semibold";
+                document.getElementById('btn-nav-admin').className = "bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600";
+            }
+        }
+
+        // Proteksi Password Admin (fixGP)
+        function aksesAdmin() {
+            const pass = prompt("Masukkan Password Khusus Pengurus/Admin:");
+            if (pass === "fixGP") {
+                document.getElementById('hal-penyanyi').classList.add('hidden');
+                document.getElementById('hal-admin').classList.remove('hidden');
+                document.getElementById('btn-nav-admin').className = "bg-blue-900 px-3 py-1 rounded text-xs font-semibold";
+                document.getElementById('btn-nav-penyanyi').className = "bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600";
+                
+                // Isi nilai input admin dengan config yang ada
+                document.getElementById('adm-lat').value = CONFIG.latTarget;
+                document.getElementById('adm-lng').value = CONFIG.lngTarget;
+            } else {
+                alert("❌ Password Salah! Akses ditolak.");
+            }
+        }
+
+        // Tombol Admin untuk mengunci lokasi tempat kumpul saat itu juga
+        function dapatkanLokasiAdmin() {
+            if (userLatitude && userLongitude) {
+                document.getElementById('adm-lat').value = userLatitude;
+                document.getElementById('adm-lng').value = userLongitude;
+                alert("🎯 Lokasi berhasil dikunci berdasarkan posisi koordinat HP/Laptop Anda saat ini!");
+            } else {
+                alert("⚠️ Gagal membaca GPS. Pastikan izin lokasi browser Anda aktif.");
+            }
+        }
+
+        // Simpan Konfigurasi Kegiatan oleh Admin
+        function simpanJadwalOlehAdmin() {
+            CONFIG.namaKegiatan = document.getElementById('adm-kegiatan').value;
+            CONFIG.jamMulai = document.getElementById('adm-jam').value;
+            CONFIG.gracePeriod = parseInt(document.getElementById('adm-grace').value) || 0;
+            CONFIG.namaLokasi = document.getElementById('adm-nama-lokasi').value;
+            CONFIG.latTarget = parseFloat(document.getElementById('adm-lat').value) || CONFIG.latTarget;
+            CONFIG.lngTarget = parseFloat(document.getElementById('adm-lng').value) || CONFIG.lngTarget;
+
+            if(!CONFIG.jamMulai) {
+                alert("⚠️ Isi Jam Mulai Kegiatan terlebih dahulu!");
+                return;
+            }
+
+            localStorage.setItem('abs_config', JSON.stringify(CONFIG));
+            renderJadwalPenyanyi();
+            alert("📢 Jadwal baru berhasil diterbitkan ke seluruh penyanyi!");
+        }
+
+        // Rumus matematika hitung jarak radius bumi (Haversine Formula)
+        function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // radius bumi dalam meter
+            const phi1 = lat1 * Math.PI/180;
+            const phi2 = lat2 * Math.PI/180;
+            const deltaPhi = (lat2-lat1) * Math.PI/180;
+            const deltaLambda = (lon2-lon1) * Math.PI/180;
+
+            const a = Math.sin(deltaPhi/2) * Math.sin(deltaPhi/2) +
+                      Math.cos(phi1) * Math.cos(phi2) *
+                      Math.sin(deltaLambda/2) * Math.sin(deltaLambda/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(b = 1-a));
+
+            return R * c; // Hasil dalam meter
+        }
+
+        // LOGIKA ABSEN PENYANYI (DENGAN HITUNGAN TERLAMBAT + GPS VALIDASI)
+        function prosesAbsen(tipe) {
+            const nama = document.getElementById('p-nama').value.trim();
+            const divisi = document.getElementById('p-divisi').value;
+            const waktuAbsenString = document.getElementById('jam-digital').innerText;
+
+            if (!nama) {
+                alert("⚠️ Isi nama lengkap Anda terlebih dahulu!");
+                return;
+            }
+
+            // 1. VALIDASI GPS NYATA
+            if (userLatitude === null || userLongitude === null) {
+                alert("❌ GPS Perangkat Anda belum aktif. Mohon tunggu beberapa saat atau refresh halaman dan izinkan akses lokasi.");
+                return;
+            }
+
+            // Hitung jarak penyanyi ke lokasi buatan admin
+            const jarakMeter = hitungJarakMeter(userLatitude, userLongitude, CONFIG.latTarget, CONFIG.lngTarget);
+            
+            // Jarak maksimal toleransi radius kumpul diset 50 meter
+            if (jarakMeter > 50) {
+                alert(`❌ Anda berada di luar area kumpul! Jarak Anda ${Math.round(jarakMeter)} meter dari lokasi kegiatan (${CONFIG.namaLokasi}). Absen ditolak.`);
+                return;
+            }
+
+            // 2. HITUNG LOGIKA WAKTU KETERLAMBATAN & GRACE PERIOD
+            let statusFinal = "Tepat Waktu";
+            
+            const sekarang = new Date();
+            const [jamTarget, menitTarget] = CONFIG.jamMulai.split(':');
+            
+            const objekWaktuTarget = new Date();
+            objekWaktuTarget.setHours(parseInt(jamTarget), parseInt(menitTarget), 0);
+
+            // Hitung selisih dalam satuan menit
+            const selisihMenit = (sekarang - objekWaktuTarget) / 60000;
+
+            if (tipe === 'Masuk') {
+                if (selisihMenit < 0) {
+                    // Berarti datang lebih awal
+                    const menitLebihAwal = Math.abs(selisihMenit);
+                    if (menitLebihAwal <= CONFIG.gracePeriod) {
+                        statusFinal = "Tepat Waktu (Grace Period)";
+                    } else {
+                        statusFinal = "Tepat Waktu";
+                    }
+                } else if (selisihMenit > 0) {
+                    // Datang melebihi jam mulai kegiatan
+                    const totalTerlambatMenit = Math.floor(selisihMenit);
+                    statusFinal = `Terlambat ${totalTerlambatMenit} Menit`;
+                    alert(`🚨 Notifikasi untuk ${nama}: Anda terlambat ${totalTerlambatMenit} menit dari jadwal kegiatan!`);
+                }
+            } else {
+                statusFinal = "Pulang";
+            }
+
+            simpanKeSistem(nama, divisi, waktuAbsenString, tipe, statusFinal);
+        }
+
+        // LOGIKA FORM IZIN + LAMPIRAN BUKTI GAMBAR
+        function prosesIzin() {
+            const nama = document.getElementById('p-nama').value.trim();
+            const divisi = document.getElementById('p-divisi').value;
+            const alasan = document.getElementById('p-izin-alasan').value.trim();
+            const fileInput = document.getElementById('p-izin-file');
+            const waktuAbsenString = document.getElementById('jam-digital').innerText;
+
+            if (!nama || !alasan) {
+                alert("⚠️ Isi Nama dan Alasan izin terlebih dahulu!");
+                return;
+            }
+
+            let statusIzin = "Izin: " + alasan;
+            if (fileInput.files.length > 0) {
+                statusIzin += " (Bukti Foto Terlampir)";
+            }
+
+            simpanKeSistem(nama, divisi, waktuAbsenString, "Izin/Sakit", statusIzin);
+            document.getElementById('p-izin-alasan').value = "";
+            fileInput.value = ""; // Reset input file
+        }
+
+        // Fungsi Pengiriman Data Ganda (Lokal Browser + Google Spreadsheet)
+        function simpanKeSistem(nama, divisi, waktu, tipe, status) {
+            // A. Simpan ke Database Lokal Browser (Untuk dipantau di Menu Admin)
+            let riwayatLokal = JSON.parse(localStorage.getItem('abs_riwayat')) || [];
+            riwayatLokal.unshift({ nama, divisi, waktu, tipe, status });
+            localStorage.setItem('abs_riwayat', JSON.stringify(riwayatLokal));
+            renderTabelAdmin();
+
+            // B. Kirim ke Google Spreadsheet milikmu secara otomatis
+            const dataPaket = { nama, divisi, waktu, tipe, status };
+
+            fetch(SPREADSHEET_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dataPaket)
+            })
+            .then(() => {
+                alert(`🎉 Berhasil dicatat! Data presensi sudah masuk ke tabel admin lokal dan Google Spreadsheet.`);
+            })
+            .catch(err => {
+                console.error(err);
+                alert(`⚠️ Data tersimpan lokal, namun gagal sinkronisasi otomatis ke Google Sheets. Periksa internet Anda.`);
+            });
+        }
+
+        // Cetak data ke tabel laporan admin
+        function renderTabelAdmin() {
+            const tbody = document.getElementById('tabel-admin-body');
+            let riwayatLokal = JSON.parse(localStorage.getItem('abs_riwayat')) || [];
+            
+            tbody.innerHTML = "";
+            riwayatLokal.forEach(data => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 border-b
